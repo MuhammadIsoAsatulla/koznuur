@@ -191,3 +191,12 @@ upload (original resolution)
 **Wording.** Triage only. The strongest output is "suspect" (*Glaukoma shubhasi*). `no_signs` always says that it does not rule glaucoma out.
 
 **Numbers.** Glaucoma performance may be quoted only from `backend/models/glaucoma_metrics.json`, which `backend/train/glaucoma/evaluate.py` writes. No accuracy claim for Uzbek patients exists until local photos have been graded (build plan, phase 6).
+
+## 11. Browser build (no server)
+
+`browser/` builds the same product as a flat folder for a free static host. The networks run in the visitor's browser, so photos never leave the device. The server in §5 stays the reference; the browser build must follow it, never the other way round.
+
+- `engine.py` runs `app/quality.py` and `app/glaucoma_geometry.py` unchanged under Pyodide and returns the §10 response. DR and glaucoma are separate functions that share no state, and a glaucoma failure never touches the DR result.
+- `export_onnx.py` converts the networks. DR weights are stored in 8 bits, the small ones in 16. **DR values therefore differ slightly from the server's**, and a photo very close to a grade boundary can land one grade away. Performance numbers measured on the server are not claims about this build.
+- `check_parity.py` compares both on the same photos. Run it after any change to a runner, to `quality.py` or to the weights, and rebuild the site.
+- `build.py` packs page, networks and runtimes. No request leaves the site except for web fonts. The output is not committed.

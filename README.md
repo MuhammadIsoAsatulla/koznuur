@@ -254,6 +254,10 @@ Soʻng brauzerda `http://127.0.0.1:8000` ni oching. API hujjatlari `http://127.0
 
 ---
 
+### Serversiz versiya (brauzerda)
+
+`browser/` papkasi modellarni foydalanuvchi brauzerida ishlatadigan statik sayt quradi: server kerak emas, surat qurilmadan chiqmaydi. Qurish tartibi `browser/build.py` boshida yozilgan. DR modeli siqilgani uchun natija serverdagidan ozgina farq qilishi mumkin (ARCHITECTURE.md §11).
+
 ## Repo tuzilishi
 
 | Yoʻl | Mazmun |
