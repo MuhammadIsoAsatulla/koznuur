@@ -11,5 +11,45 @@
     "input": 256,
     "min_peak": 0.6,
     "flip_tta": true
+  },
+  "classifier": {
+    "file": "classifier.pt",
+    "input": 224,
+    "flip_tta": true
+  },
+  "combiner": {
+    "features": [
+      "cls_logit",
+      "vcdr",
+      "rim_min"
+    ],
+    "weights": [
+      0.5005638075008518,
+      0.7154829386440402,
+      -0.6215319030925467
+    ],
+    "means": [
+      -1.9584197547996327,
+      0.5198435145306087,
+      0.22932337100418054
+    ],
+    "stds": [
+      1.461268622360102,
+      0.054532656165319264,
+      0.028520057677254476
+    ],
+    "intercept": -3.1045713549879825
+  },
+  "threshold": 0.09371216953133,
+  "min_disc_px": 40,
+  "model_version": "glaucoma-0.1.0",
+  "combiner_fit": {
+    "on": "Chákṣu val only",
+    "photos": 210,
+    "suspects": 24,
+    "threshold_rule": "highest cut with sensitivity >= 0.85 on this set",
+    "sensitivity": 0.875,
+    "specificity": 0.7849462365591398,
+    "auc": 0.9135304659498207
   }
 }
