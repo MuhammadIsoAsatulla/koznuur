@@ -2,11 +2,16 @@ import ReferralBanner from './ReferralBanner.jsx'
 import FundusViewer from './FundusViewer.jsx'
 import GradeGauge from './GradeGauge.jsx'
 import ProbabilityReadout from './ProbabilityReadout.jsx'
+import GlaucomaCard from './GlaucomaCard.jsx'
+import UngradableNotice from './UngradableNotice.jsx'
 import { gradcamSrc as toGradcamSrc } from '../lib/api.js'
 import { isReferable } from '../lib/grades.js'
 
 export default function ResultCard({ result, imageSrc }) {
   if (!result) return null
+  if (result.quality && !result.quality.ok) {
+    return <UngradableNotice quality={result.quality} imageSrc={imageSrc} />
+  }
 
   const referable =
     typeof result.referable === 'boolean'
@@ -17,13 +22,16 @@ export default function ResultCard({ result, imageSrc }) {
 
   return (
     <div className="animate-settle-in grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      {/* LEFT — viewing stage */}
-      <FundusViewer imageSrc={imageSrc} gradcamSrc={heatmap} />
+      {/* LEFT — viewing stage. On a phone it comes last, so that both results
+          are read before the picture and neither banner hides below it. */}
+      <div className="order-last min-w-0 md:order-none">
+        <FundusViewer imageSrc={imageSrc} gradcamSrc={heatmap} />
+      </div>
 
       {/* RIGHT — readout panel */}
-      <div className="order-first md:order-none flex flex-col self-start rounded-lg border border-exam-200 bg-exam-0 shadow-readout">
+      <div className="flex flex-col self-start rounded-lg border border-exam-200 bg-exam-0 shadow-readout">
         <div className="flex items-center justify-between border-b border-exam-200 px-4 py-2.5">
-          <h2 className="font-display font-600">Skrining natijasi</h2>
+          <h2 className="font-display font-600">Diabetik retinopatiya skriningi</h2>
         </div>
 
         <div className="flex flex-col gap-4 p-4 sm:p-5">
@@ -43,6 +51,10 @@ export default function ResultCard({ result, imageSrc }) {
             Triage tavsiyasi — tashxis emas. Yakuniy qaror oftalmologda.
           </p>
         </div>
+      </div>
+
+      <div className="min-w-0 md:col-span-2">
+        <GlaucomaCard glaucoma={result.glaucoma} />
       </div>
     </div>
   )

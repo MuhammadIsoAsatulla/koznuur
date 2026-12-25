@@ -1,13 +1,21 @@
-"""KoʻzNur — FastAPI backend (Phase A).
+"""KoʻzNur — FastAPI backend.
+
+One photo in, two independent results out. This file is the only place where
+the branches meet:
+
+  quality gate -> DR branch (model_runner)        -> top-level keys
+               -> glaucoma branch (glaucoma_runner) -> the "glaucoma" key
+
+Neither runner imports the other. A glaucoma failure yields
+glaucoma.status == "ungradable" and leaves the DR keys untouched.
 
 ARCHITECTURE.md §5 contract:
   [ React (Vite + Tailwind) ] --HTTP--> [ FastAPI + PyTorch + pytorch-grad-cam ]
 
 Endpoints:
-  POST /predict  — multipart fundus image -> JSON (grade, grade_label,
-                   referable, confidence, probabilities[5], gradcam_png_base64,
-                   recommendation). Shape matches §5 verbatim.
-  GET  /health   — readiness + device + honest Phase-A disclaimer (§6).
+  POST /predict  — multipart fundus image -> JSON: the §5 DR keys, plus
+                   "quality" and "glaucoma" (§10).
+  GET  /health   — readiness of each model + honest disclaimer (§6).
   GET  /samples  — curated demo gallery manifest (§5).
   /samples/<f>   — static mount serving the gallery images.
 
@@ -27,7 +35,9 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 
 from . import config
+from .glaucoma_runner import glaucoma_model
 from .model_runner import dr_model
+from .quality import QualityResult, check_quality
 from .samples import load_manifest
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -45,18 +55,25 @@ async def lifespan(app: FastAPI):
         logger.info("Model ready on device '%s'.", dr_model.device)
     except Exception:  # noqa: BLE001 — log + keep server up; /health reports not-ready
         logger.exception("Model failed to load at startup; /predict will 503.")
+    if config.GLAUCOMA_ENABLED:
+        try:
+            glaucoma_model.load()
+        except Exception as exc:  # noqa: BLE001 — DR keeps working without it
+            glaucoma_model.load_error = type(exc).__name__
+            logger.exception("Glaucoma module unavailable; DR is unaffected.")
     yield
     logger.info("KoʻzNur backend shutting down.")
 
 
 app = FastAPI(
-    title="KoʻzNur — Diabetic Retinopathy Triage API",
+    title="KoʻzNur — Retinal Triage API",
     description=(
-        "Phase-A triage assistant. Grades fundus photos on the ICDR 0–4 scale, "
-        "flags referable DR (grade ≥ 2), and returns a Grad-CAM overlay. "
+        "Grades fundus photos on the ICDR 0–4 scale, flags referable DR "
+        "(grade ≥ 2) with a Grad-CAM overlay, and separately flags glaucoma "
+        "suspects from the optic disc. "
         "Triage / decision support, NOT diagnosis."
     ),
-    version="0.1.0-phaseA",
+    version="0.2.0",
     lifespan=lifespan,
 )
 
@@ -97,6 +114,28 @@ def health() -> dict:
             "normalization": "Ben-Graham scale-radius @288 → resize 256 → ImageNet mean/std",
         },
         "disclaimer": config.MODEL_DISCLAIMER,
+        # Reported separately on purpose: "status" and "model_loaded" above
+        # describe the DR model only.
+        "glaucoma": {
+            "model_loaded": glaucoma_model.is_loaded,
+            "enabled": config.GLAUCOMA_ENABLED,
+            "model_version": glaucoma_model.version,
+            "error": glaucoma_model.load_error,
+            "framing": "glaucoma SUSPECT triage, NOT diagnosis",
+        },
+    }
+
+
+# Every DR key, so an ungradable photo still answers with the full contract.
+_DR_KEYS = ("grade", "grade_label", "referable", "confidence", "probabilities",
+            "gradcam_png_base64", "recommendation")
+
+
+def _ungradable_response(quality: QualityResult) -> dict:
+    return {
+        **dict.fromkeys(_DR_KEYS),
+        "quality": quality.as_response(),
+        "glaucoma": glaucoma_model.ungradable("image_quality"),
     }
 
 
@@ -109,7 +148,7 @@ def samples() -> dict:
 
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)) -> dict:
-    """Grade one fundus image. Returns the ARCHITECTURE.md §5 JSON exactly."""
+    """Grade one fundus image: quality gate, then DR, then glaucoma (§5, §10)."""
     if not dr_model.is_loaded:
         raise HTTPException(
             status_code=503,
@@ -140,13 +179,22 @@ async def predict(file: UploadFile = File(...)) -> dict:
             status_code=400, detail=f"Could not decode image: {exc}"
         ) from exc
 
+    quality = check_quality(pil_img)
+    if not quality.ok:
+        logger.info("Rejected by quality gate: %s", ",".join(quality.reasons))
+        return _ungradable_response(quality)
+
     try:
         result = dr_model.predict(pil_img)
     except Exception as exc:  # noqa: BLE001
         logger.exception("Prediction failed.")
         raise HTTPException(status_code=500, detail=f"Inference error: {exc}") from exc
 
-    return result
+    return {
+        **result,
+        "quality": quality.as_response(),
+        "glaucoma": glaucoma_model.predict(pil_img),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -164,7 +212,7 @@ else:
     def root() -> dict:
         """Minimal index so a bare GET / is informative, not a 404."""
         return {
-            "service": "KoʻzNur — Diabetic Retinopathy Triage API",
+            "service": "KoʻzNur — Retinal Triage API",
             "phase": config.PHASE,
             "endpoints": ["POST /predict", "GET /health", "GET /samples", "GET /docs"],
             "framing": "triage / decision support, NOT diagnosis",

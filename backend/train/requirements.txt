@@ -9,8 +9,8 @@
 #   pip install -r backend/requirements.txt -r backend/train/requirements.txt
 
 # --- core training stack ---
-torch>=2.2                 # MPS (Apple Silicon) / CUDA / CPU — ARCHITECTURE.md §5
-torchvision>=0.17          # transforms + ToTensor/Normalize
+torch==2.8.0               # MPS (Apple Silicon) / CUDA / CPU — ARCHITECTURE.md §5
+torchvision==0.23.0        # transforms + ToTensor/Normalize
 timm>=0.9.12               # EfficientNet backbones (tf_efficientnet_b0_ns / b3_ns)
 
 # --- data + metrics ---
@@ -21,6 +21,12 @@ numpy>=1.24
 # --- image io / preprocessing (shared with the backend serving path) ---
 pillow>=10.0
 opencv-python-headless>=4.8  # retina crop + optional Ben Graham / CLAHE
+
+# --- glaucoma module (train/glaucoma) ---
+segmentation-models-pytorch>=0.5  # disc and cup outlines (training only)
+openpyxl>=3.1                     # PAPILA clinical tables
+pytest>=8
+httpx>=0.27                       # FastAPI test client
 
 # --- data acquisition ---
 kaggle>=1.6                # `kaggle competitions download -c aptos2019-...`

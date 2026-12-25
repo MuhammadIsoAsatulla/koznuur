@@ -65,8 +65,8 @@ REFERABLE_THRESHOLD = 2
 DEFAULT_PLAN = [(0, 2), (1, 1), (2, 2), (3, 1), (4, 1)]
 
 USER_AGENT = "KoznurFetchSamples/1.0 (+ARCHITECTURE.md hackathon demo)"
-SCAN_PAGES = 12          # pages of 100 rows to scan for grade coverage
-PAGE_LEN = 100
+PAGE_LEN = 20            # larger pages exceed the API's 300 MB scan limit (HTTP 422)
+SCAN_PAGES = 60          # pages to scan for grade coverage
 HTTP_TIMEOUT = 60
 
 

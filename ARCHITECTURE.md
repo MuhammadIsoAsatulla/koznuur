@@ -40,11 +40,9 @@ These are the facts the deck's "prior art" section uses. All true, all citable:
 
 ## 4. Model (locked)
 
-- **Backbone:** **EfficientNet** (B0 for speed, B3 if accuracy needs it), **ImageNet-pretrained**, fine-tuned on APTOS. (We may reference Inception-v3 as Google's choice and note EfficientNet is the modern equivalent.)
-- **Head / output:** 5-class softmax over ICDR grades 0–4. **Referable flag = (predicted grade ≥ 2)**. Report a **confidence** (softmax max or calibrated).
-- **Two-phase reality (the honest version of "wrap now, train later"):**
-  - **Phase A — demo-ready now:** MVP wraps an **open, already-trained DR classifier** (e.g. a public APTOS-fine-tuned EfficientNet/Inception) so the live demo works immediately and reliably. This is attributed honestly in code/comments.
-  - **Phase B — our fine-tune (runs in background):** real fine-tuning pipeline on APTOS that produces **our own weights + `metrics.json`**. When it finishes, weights swap into the MVP and the deck reports our measured numbers.
+- **Serving model (what `/predict` runs, `backend/app/model_runner.py`):** a published, MIT-licensed **SE-ResNeXt50 (32x4d)** APTOS-2019 solution by `4uiiurz1`. It is a **5-fold ensemble with a regression head**: each fold outputs one number, the five are averaged, and the mean is cut at 0.5 / 1.5 / 2.5 / 3.5 into ICDR grade 0–4. **Referable flag = mean ≥ 1.5 (grade ≥ 2).** These are not our weights; see `REFERENCE_MODEL.md`.
+- **`probabilities` and `confidence` are not a softmax.** They show how close the regression value is to each grade. Do not present them as calibrated probabilities.
+- **Our own training (`backend/train/finetune_aptos.py`):** ImageNet-pretrained **EfficientNet** (B0, or B3) with a 5-class head, fine-tuned on APTOS. It produces our own weights and `metrics.json`. It does **not** serve requests today.
 - **Explainability:** **Grad-CAM** on the last conv block → heatmap overlay highlighting hemorrhages / exudates / neovascularization. This is a core differentiator and must appear in BOTH demo and deck.
 
 ---
@@ -72,6 +70,7 @@ These are the facts the deck's "prior art" section uses. All true, all citable:
       "recommendation": "Mutaxassis ko'rigiga yo'naltirilsin"
     }
     ```
+    These keys describe **diabetic retinopathy only**. `quality` and `glaucoma` are added next to them; see §10.
   - **`GET /health`**, **`GET /samples`** (curated demo fundus images).
 - **Frontend:** React + Vite + TailwindCSS. Clinical, calm, branded. Flow: upload/drag → loading → result card (grade badge, referable banner, confidence bar, Grad-CAM toggle, plain-language referral). Demo gallery of pre-loaded fundus images so the demo never depends on the judge having a photo.
 - **Model serving:** server-side (Grad-CAM + preprocessing need Python). No in-browser inference.
@@ -81,7 +80,7 @@ These are the facts the deck's "prior art" section uses. All true, all citable:
 ## 6. Honest-claims policy (the contract that stops the deck and code from contradicting)
 
 **Allowed on slides / in Q&A:**
-- "We fine-tune a pretrained EfficientNet on APTOS 2019." (true — pipeline exists and runs)
+- "We fine-tune a pretrained EfficientNet on APTOS 2019." (true — pipeline exists and runs; the live demo serves the SE-ResNeXt50 reference ensemble, say so if asked)
 - Performance numbers reported in **one** of two forms, whichever is true at showtime:
   - **(a) Measured:** "On our held-out validation split we measure QWK = X, referable sensitivity = Y, specificity = Z." — only if `metrics.json` exists from our run.
   - **(b) Target/benchmark:** "Target QWK ≥ 0.90, benchmarked to the APTOS leaderboard and Gulshan et al. JAMA 2016 (AUC 0.991 for referable DR); our validation is running." — clearly labeled as target.
@@ -110,7 +109,7 @@ The performance slide is built as form (b) and **upgraded to form (a) automatica
   4. How Google did it — Gulshan 2016 / ARDA (credibility anchor)
   5. System architecture — the React↔FastAPI↔PyTorch diagram (§5)
   6. Data — APTOS / EyePACS, preprocessing pipeline (visual)
-  7. Model — EfficientNet fine-tuning, ICDR 5-grade output, referable threshold
+  7. Model — SE-ResNeXt50 5-fold reference ensemble (serving), EfficientNet fine-tuning (ours), ICDR 5-grade output, referable threshold
   8. Explainability — Grad-CAM heatmap (real example image)
   9. Performance — per §6, honest form
   10. Live demo — what we show (mirrors the MVP exactly)
@@ -141,3 +140,50 @@ The performance slide is built as form (b) and **upgraded to form (a) automatica
 2. Kick off Phase-B fine-tune in background (once APTOS is available) → `metrics.json` + sample Grad-CAM images + UI screenshots.
 3. Presentation workflow builds the HTML deck from THIS file + the MVP's real screenshots/heatmaps/metrics.
 4. Final sync pass: verify every §8 row holds before the meeting.
+
+---
+
+## 10. Quality gate and glaucoma-suspect module
+
+One photo goes in, two independent results come out. The DR keys of §5 stay as they were. Build plan: `docs/GLAUCOMA_BUILD_PLAN.md`.
+
+```
+upload (original resolution)
+  -> quality gate (app/quality.py)      fail -> DR keys null, glaucoma "ungradable"
+  -> DR branch (app/model_runner.py)    -> top-level keys, unchanged
+  -> glaucoma branch (app/glaucoma_runner.py + app/glaucoma_geometry.py)
+       locate disc on the full photo -> crop 2.5 disc diameters from the ORIGINAL pixels
+       -> outline disc and cup -> score the crop -> calibrated combination -> status
+```
+
+**Separation rules**
+
+- The two runners never import each other. Only `main.py` knows both. A test enforces this.
+- Separate weights: `backend/models/aptos_winner/` (DR) and `backend/models/glaucoma/`.
+- The glaucoma branch never raises. If it is missing or fails, its status is `ungradable` and the DR keys are untouched.
+- `/health`: `status` and `model_loaded` describe DR. The `glaucoma` object describes the other model.
+- The page shows two cards with two banners. They are never merged into one verdict, and no text says the eye is healthy.
+
+**Added to the `/predict` response**
+
+```jsonc
+{
+  "...": "all §5 DR keys; every one is null when quality.ok is false",
+  "quality": { "ok": true, "reasons": [] },
+  "glaucoma": {
+    "status": "suspect",            // suspect | no_signs | ungradable
+    "reasons": [],                  // filled when ungradable
+    "score": 0.71,                  // calibrated, 0..1; null when ungradable
+    "vcdr": 0.77,                   // vertical cup-to-disc ratio; null when ungradable
+    "overlay_png_base64": "...",    // disc crop with both outlines; null when ungradable
+    "model_version": "glaucoma-0.1.0"
+  }
+}
+```
+
+- `quality.reasons`: `not_retina`, `too_small`, `too_dark`, `too_bright`, `blurred`, `cropped`.
+- `glaucoma.reasons`: `image_quality`, `disc_not_found`, `disc_too_small`, `disc_unclear`, `model_unavailable`, `model_error`.
+
+**Wording.** Triage only. The strongest output is "suspect" (*Glaukoma shubhasi*). `no_signs` always says that it does not rule glaucoma out.
+
+**Numbers.** Glaucoma performance may be quoted only from `backend/models/glaucoma_metrics.json`, which `backend/train/glaucoma/evaluate.py` writes. No accuracy claim for Uzbek patients exists until local photos have been graded (build plan, phase 6).

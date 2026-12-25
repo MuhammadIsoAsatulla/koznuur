@@ -56,11 +56,12 @@ export function gradeInfo(grade) {
   return GRADES.find((g) => g.grade === grade) || null
 }
 
-// Calm green when no referral is needed; warm amber accent when referable.
+// Copy for the DR banner. Both strings are about diabetic retinopathy ONLY:
+// they must never read as "the eye is healthy".
 export const REFERRAL_COPY = {
   notReferable: {
-    title: 'Rejali kuzatuv',
-    sub: 'Model natijasi yo‘naltirish chegarasidan past. Rejali skriningni davom ettiring.',
+    title: 'Diabetik retinopatiya bo‘yicha yo‘naltirish talab etilmaydi',
+    sub: 'Natija faqat diabetik retinopatiyaga tegishli va boshqa ko‘z kasalliklarini istisno qilmaydi. DR skriningini rejaga ko‘ra takrorlang.',
   },
   referable: {
     title: 'Mutaxassis ko‘rigiga yo‘naltirilsin',

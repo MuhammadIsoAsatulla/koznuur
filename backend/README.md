@@ -144,7 +144,7 @@ curl -s -X POST http://localhost:8000/predict \
   overlaid on the fundus, base64 PNG (no `data:` prefix)
 - `recommendation` — Uzbek (Latin):
   - referable → `Mutaxassis ko'rigiga yo'naltirilsin`
-  - else → `Yo'naltirish shart emas; rejali kuzatuv`
+  - else → a sentence scoped to diabetic retinopathy only (`RECOMMENDATION_OK` in `app/config.py`)
 
 Render the heatmap in the frontend with:
 `<img src={"data:image/png;base64," + gradcam_png_base64} />`

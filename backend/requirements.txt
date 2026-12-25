@@ -2,10 +2,9 @@
 # Python 3.11+ (tested intent: 3.11/3.13). Install into a venv (see README.md).
 #
 # Version notes:
-#  - torch/torchvision: 2.2+ has stable MPS for ViT inference on Apple Silicon.
-#    Floor 2.2; no tight ceiling because Python 3.13 only ships torch>=2.6
-#    wheels. Verified working on torch 2.6+ with the pytorch-grad-cam hooks and
-#    the transformers .bin load path.
+#  - torch/torchvision: pinned to the versions in the Dockerfile. The DR
+#    checkpoints use torch's legacy file format, which newer releases (seen on
+#    2.16.0) refuse to load. Do not loosen this pin without re-testing load().
 #  - transformers: 4.38+ ships AutoImageProcessor + ViTForImageClassification
 #    used here. <5 to avoid an untested major bump.
 #  - grad-cam: the `pytorch_grad_cam` package (import name pytorch_grad_cam).
@@ -14,8 +13,8 @@ fastapi>=0.110,<1.0
 uvicorn[standard]>=0.27,<1.0
 python-multipart>=0.0.9        # required by FastAPI for multipart/form-data uploads
 
-torch>=2.2
-torchvision>=0.17
+torch==2.8.0
+torchvision==0.23.0
 six>=1.16,<2                  # imported by pretrainedmodels.datasets.voc
 pretrainedmodels==0.7.4       # SE-ResNeXt50 architecture used by model_runner
 

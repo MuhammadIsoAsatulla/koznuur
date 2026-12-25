@@ -39,9 +39,30 @@ ICDR_LABELS: list[str] = ["No DR", "Mild", "Moderate", "Severe", "Proliferative"
 # Referable DR = grade >= 2 (moderate or worse) — ARCHITECTURE.md §2 / §4.
 REFERABLE_THRESHOLD: int = 2
 
-# Uzbek (Latin) referral recommendations — wording locked by the task spec.
+# Uzbek (Latin) DR recommendations. Both speak ONLY about diabetic retinopathy:
+# this model never looked for anything else, so the text must not read as if
+# the whole eye had been cleared.
 RECOMMENDATION_REFERABLE: str = "Mutaxassis ko'rigiga yo'naltirilsin"
-RECOMMENDATION_OK: str = "Yo'naltirish shart emas; rejali kuzatuv"
+RECOMMENDATION_OK: str = (
+    "Diabetik retinopatiya bo'yicha yo'naltirish talab etilmaydi; "
+    "diabetik retinopatiya skrinini rejaga ko'ra takrorlang. "
+    "Bu natija boshqa ko'z kasalliklarini istisno qilmaydi"
+)
+
+# Input quality gate, shared by both branches and owned by neither.
+QUALITY_DIR: Path = Path(
+    os.environ.get("KOZNUR_QUALITY_DIR") or BACKEND_DIR / "models" / "quality"
+)
+
+# ---------------------------------------------------------------------------
+# Glaucoma-suspect module — a separate branch with its own weights directory.
+# Nothing here is read by the DR model, and nothing above is read by the
+# glaucoma model. See ARCHITECTURE.md §10.
+# ---------------------------------------------------------------------------
+GLAUCOMA_DIR: Path = Path(
+    os.environ.get("KOZNUR_GLAUCOMA_DIR") or BACKEND_DIR / "models" / "glaucoma"
+)
+GLAUCOMA_ENABLED: bool = os.environ.get("KOZNUR_GLAUCOMA", "1") != "0"
 
 # ---------------------------------------------------------------------------
 # Preprocessing toggles

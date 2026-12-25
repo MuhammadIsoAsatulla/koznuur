@@ -24,6 +24,8 @@ export const API_BASE =
  * @property {number[]} probabilities     softmax over 5 grades
  * @property {string} gradcam_png_base64  base64 PNG of the Grad-CAM overlay
  * @property {string} recommendation      plain-language Uzbek referral text
+ * @property {{ok: boolean, reasons: string[]}} quality  all DR keys are null when ok is false
+ * @property {Object} glaucoma            independent result, see lib/glaucoma.js
  */
 
 /**

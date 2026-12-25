@@ -1,6 +1,6 @@
 import { REFERRAL_COPY } from '../lib/grades.js'
 
-// Amber alert ONLY when referable. Otherwise a calm grade-0 green clearance.
+// DR only. Amber when referable; otherwise green, with text limited to DR.
 export default function ReferralBanner({ referable }) {
   const copy = referable ? REFERRAL_COPY.referable : REFERRAL_COPY.notReferable
 

@@ -134,7 +134,7 @@ export default function App() {
         <section className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-exam-200 pb-6">
           <div className="max-w-2xl">
             <p className="micro-label text-instrument-deep">
-              Diabetik retinopatiya · skrining konsoli
+              Diabetik retinopatiya va glaukoma · skrining konsoli
             </p>
             <h1 className="mt-2.5 font-display text-[1.7rem] font-700 leading-[1.1] tracking-tight text-ink sm:text-[2.05rem]">
               Ko‘z tubi suratini baholang
@@ -142,8 +142,8 @@ export default function App() {
             <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-ink-70">
               Suratni yuklang yoki namunani tanlang. KoʻzNur darajani{' '}
               <span className="num font-600 text-ink">0–4</span> shkalasida
-              o‘lchaydi, yo‘naltirish zarurligini belgilaydi va model diqqat
-              qaratgan hududlarni Grad-CAM xaritasida ko‘rsatadi.
+              diabetik retinopatiyani o‘lchaydi va alohida tekshiruvda ko‘ruv
+              nervi diskidan glaukoma shubhasini belgilaydi.
             </p>
           </div>
 
@@ -164,14 +164,18 @@ export default function App() {
                         ? 'animate-pulse-dot bg-instrument'
                         : status === 'error'
                           ? 'bg-alert'
-                          : 'bg-grade-0',
+                          : result?.quality?.ok === false
+                            ? 'bg-ink-55'
+                            : 'bg-grade-0',
                     ].join(' ')}
                   />
                   {busy
                     ? 'Tahlil davom etmoqda'
                     : status === 'error'
                       ? 'Tahlil bajarilmadi'
-                      : 'Natija tayyor'}
+                      : result?.quality?.ok === false
+                        ? 'Surat baholanmadi'
+                        : 'Natija tayyor'}
                 </p>
                 <button
                   type="button"
@@ -242,6 +246,10 @@ export default function App() {
                   <span className="font-600 text-ink">Referable DR</span> —
                   yo‘naltirilishi kerak bo‘lgan daraja (o‘rtacha yoki og‘irroq).
                 </span>
+              </p>
+              <p className="mt-2.5 text-xs leading-relaxed text-ink-70">
+                Ikki tekshiruv bir-biridan mustaqil. Birida belgi topilmagani
+                ko‘z sog‘lom degani emas.
               </p>
             </div>
           </aside>
