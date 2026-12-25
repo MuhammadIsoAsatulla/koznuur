@@ -7,6 +7,7 @@ either disease and imports neither model.
 `check_quality()` returns machine-readable reasons, in the order found:
 
   not_retina   colour, layout or vessel pattern does not fit a fundus photo
+  no_colour    greyscale; both models read colour
   too_small    fewer pixels than the models can use
   too_dark     retina under-exposed
   too_bright   retina washed out
@@ -52,6 +53,7 @@ MIN_SHARPNESS = 1.0          # fine detail, contrast-normalised
 MAX_SHARPNESS = 20.0         # more than this is noise or print, not tissue
 FAINT_SHARPNESS = 1.4        # below this, some vessels must still be visible
 MIN_VESSEL_LENGTH = 0.5      # vessel length / retina diameter
+MIN_SATURATION = 0.08        # greyscale is 0; the palest real camera photos are near 0.2
 
 # Strict colour rules, used only when the network is not available.
 STRICT_RED_OVER_GREEN = 1.25
@@ -176,6 +178,7 @@ def measure(pil_img: Image.Image) -> dict[str, float]:
         green_over_blue=float(g.mean() / max(b.mean(), 1.0)),
         ordered=float(np.mean((r > g) & (g >= b))),
         clipped=float(np.mean((r > 250) & (g > 235))),
+        saturation=float(np.mean((px.max(axis=1) - px.min(axis=1)) / np.maximum(px.max(axis=1), 1.0))),
         colour_spread=float(px.std(axis=0).mean()),
         vessels=_vessel_length(green, inner),
         sharpness=_sharpness(green, inner),
@@ -254,7 +257,10 @@ def judge(m: dict[str, float], retina_score: float | None = None) -> list[str]:
         is_retina = (_strict_colour(m) if retina_score is None
                      else retina_score > retina_gate._spec.get("threshold", 0.5))
         if not is_retina or m["sharpness"] > MAX_SHARPNESS:
-            return ["not_retina"]
+            # With no detail left, blur may be the only thing wrong. Say so too.
+            return ["not_retina"] + (["blurred"] if m["sharpness"] < MIN_SHARPNESS else [])
+        if m["saturation"] < MIN_SATURATION:
+            reasons.append("no_colour")
     if m["sharpness"] < MIN_SHARPNESS or (m["sharpness"] < FAINT_SHARPNESS
                                           and m["vessels"] < MIN_VESSEL_LENGTH):
         reasons.append("blurred")

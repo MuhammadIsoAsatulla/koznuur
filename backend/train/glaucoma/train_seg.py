@@ -154,7 +154,7 @@ def main() -> None:
 
         epochs = args.epochs or 12
         model, history = fit(model, train, epochs, 2e-3, seg_loss, device, validate, "locator", 6e-4)
-        export(model, LOCATOR_INPUT, args.out / "locator.pt")
+        export(model, LOCATOR_INPUT, args.out / "locator.pt", next(iter(val))[0])
         update_bundle(args.out, locator={"file": "locator.pt", "input": LOCATOR_INPUT, "min_peak": 0.5,
                                          "min_diameter": 0.05, "max_diameter": 0.5})
     else:
@@ -173,7 +173,7 @@ def main() -> None:
 
         epochs = args.epochs or 20
         model, history = fit(model, train, epochs, 1.5e-3, seg_loss, device, validate, "segmenter", 5e-4)
-        export(model, SEG_INPUT, args.out / "segmenter.pt")
+        export(model, SEG_INPUT, args.out / "segmenter.pt", next(iter(val))[0])
         update_bundle(args.out, segmenter={"file": "segmenter.pt", "input": SEG_INPUT, "min_peak": 0.6,
                                            "flip_tta": True})
     write_json(args.runs / f"{args.part}_history.json", {"epochs": history})

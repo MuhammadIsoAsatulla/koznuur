@@ -181,7 +181,7 @@ upload (original resolution)
 }
 ```
 
-- `quality.reasons`: `not_retina`, `too_small`, `too_dark`, `too_bright`, `blurred`, `cropped`.
+- `quality.reasons`: `not_retina`, `no_colour`, `too_small`, `too_dark`, `too_bright`, `blurred`, `cropped`.
 - `glaucoma.reasons`: `image_quality`, `disc_not_found`, `disc_too_small`, `disc_unclear`, `model_unavailable`, `model_error`.
 
 **Wording.** Triage only. The strongest output is "suspect" (*Glaukoma shubhasi*). `no_signs` always says that it does not rule glaucoma out.

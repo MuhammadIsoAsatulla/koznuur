@@ -199,7 +199,7 @@ def train(args) -> None:
         return torch.nn.functional.binary_cross_entropy_with_logits(out[:, 0], y)
 
     model, history = fit(model, loader, args.epochs, 6e-4, loss, device, validate, args.tag)
-    export(model, CLS_INPUT, args.out / "classifier.pt")
+    export(model, CLS_INPUT, args.out / "classifier.pt", next(iter(val_c))[0])
     update_bundle(args.out, classifier={"file": "classifier.pt", "input": CLS_INPUT, "flip_tta": True})
     write_json(args.runs / f"{args.tag}_history.json", {"epochs": history})
 

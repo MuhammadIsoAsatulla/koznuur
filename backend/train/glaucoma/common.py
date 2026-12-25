@@ -212,24 +212,35 @@ def fit(model, loader, epochs, lr, loss_fn, device, validate, tag, lr_encoder=No
     return model.eval(), history
 
 
-def export(model: torch.nn.Module, size: int, path: Path) -> None:
+MAX_EXPORT_SHIFT = 0.05     # in probability, on real photos
+
+
+def export(model: torch.nn.Module, size: int, path: Path, photos: torch.Tensor) -> None:
     """Self-contained TorchScript with half-precision weights.
 
     The server needs no training library, and the file is small enough for git.
-    The exported file is loaded back and compared before it is accepted.
+    The file is loaded back and compared on real validation `photos`, in
+    probability: logits of +-25 move by tenths through rounding alone, which
+    changes no answer. Full-precision weights are saved to runs/ first, so a
+    failed check never costs a training run.
     """
     model = model.cpu().eval()
-    x = torch.randn(2, 3, size, size)
+    keep = _BACKEND / "runs/exports" / f"{path.stem}.pth"
+    keep.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(model.state_dict(), keep)
+    assert photos.shape[-1] == size, (photos.shape, size)
     with torch.inference_mode(False), torch.no_grad():
-        want = model(x)
+        x = photos.clone()
+        want = model(x).sigmoid()
         traced = torch.jit.trace(model, x[:1], check_trace=False)
         path.parent.mkdir(parents=True, exist_ok=True)
         torch.jit.save(traced.half(), str(path))
-        got = torch.jit.load(str(path), map_location="cpu").float().eval()(x)
-    worst = float((got - want).abs().max())
-    if worst > 0.15:
-        raise SystemExit(f"export of {path.name} differs from the trained model by {worst:.3f}")
-    print(f"exported {path.name}: {path.stat().st_size / 1e6:.1f} MB, max logit difference {worst:.4f}")
+        got = torch.jit.load(str(path), map_location="cpu").float().eval()(x).sigmoid()
+    # 99.9% of outputs: every score of a classifier, all but a few edge pixels of a mask.
+    shift = float(np.quantile((got - want).abs().numpy(), 0.999))
+    if not shift <= MAX_EXPORT_SHIFT:
+        raise SystemExit(f"export of {path.name} moves probabilities by {shift:.3f}; full weights in {keep}")
+    print(f"exported {path.name}: {path.stat().st_size / 1e6:.1f} MB, probability shift {shift:.4f}")
 
 
 def pretrained_state(folder: Path, prefix: str) -> dict:

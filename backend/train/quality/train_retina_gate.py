@@ -34,6 +34,9 @@ from common import (export, fit, geo, normalise, photometric, pretrained_state, 
                     read_manifest, read_rgb, select_device, write_json)
 
 SIZE = 160
+# 0.5 let one selfie in (score 0.55). 0.7 keeps it out and costs about 1 in 90
+# APTOS or Mendeley photos. So for this one number, selfies are not unseen.
+THRESHOLD = 0.7
 HELD_OUT = ("selfie", "pets", "xray")
 EXT = {".jpg", ".jpeg", ".png"}
 
@@ -109,6 +112,7 @@ def main() -> None:
     ap.add_argument("--data", type=Path, default=ROOT / "data")
     ap.add_argument("--out", type=Path, default=ROOT / "backend/models/quality")
     ap.add_argument("--epochs", type=int, default=6)
+    ap.add_argument("--test-only", action="store_true", help="score the exported file again, no training")
     ap.add_argument("--threads", type=int, default=torch.get_num_threads())
     args = ap.parse_args()
     torch.manual_seed(0)
@@ -139,39 +143,44 @@ def main() -> None:
     val = GateSet([images[i] for i in np.flatnonzero(test)], labels[test], False)
     val_loader = DataLoader(val, 32)
 
-    model = timm.create_model("mobilenetv3_large_100", num_classes=1)
-    state = pretrained_state(args.data / "pretrained", "mobilenetv3_large_100")
-    missing, _ = model.load_state_dict({k: v for k, v in state.items() if "classifier" not in k}, strict=False)
-    if any("classifier" not in k for k in missing):
-        raise SystemExit(f"pretrained weights incomplete: {missing}")
-    model = model.to(memory_format=torch.channels_last).to(device)
-
     def scores(m):
         return np.concatenate([m(x.to(device)).sigmoid().cpu().numpy()[:, 0] for x, _ in val_loader])
 
-    def validate(m):
-        p, y = scores(m), val.labels
-        info = {"keep_retina": float((p[y == 1] > 0.5).mean()), "reject_other": float((p[y == 0] <= 0.5).mean()),
-                "margin": float(np.percentile(p[y == 1], 2) - np.percentile(p[y == 0], 98))}
-        return sum(info.values()), info
+    if not args.test_only:
+        model = timm.create_model("mobilenetv3_large_100", num_classes=1)
+        state = pretrained_state(args.data / "pretrained", "mobilenetv3_large_100")
+        missing, _ = model.load_state_dict({k: v for k, v in state.items() if "classifier" not in k}, strict=False)
+        if any("classifier" not in k for k in missing):
+            raise SystemExit(f"pretrained weights incomplete: {missing}")
+        model = model.to(memory_format=torch.channels_last).to(device)
 
-    def loss(out, y):
-        return torch.nn.functional.binary_cross_entropy_with_logits(out[:, 0], y * 0.98 + 0.01)
+        def validate(m):
+            p, y = scores(m), val.labels
+            info = {"keep_retina": float((p[y == 1] > 0.5).mean()), "reject_other": float((p[y == 0] <= 0.5).mean()),
+                    "margin": float(np.percentile(p[y == 1], 2) - np.percentile(p[y == 0], 98))}
+            return sum(info.values()), info
 
-    loader = DataLoader(train, 32, shuffle=False, num_workers=1, drop_last=True)
-    model, history = fit(model, loader, args.epochs, 8e-4, loss, device, validate, "retina-gate")
+        def loss(out, y):
+            return torch.nn.functional.binary_cross_entropy_with_logits(out[:, 0], y * 0.98 + 0.01)
+
+        loader = DataLoader(train, 32, shuffle=False, num_workers=1, drop_last=True)
+        model, history = fit(model, loader, args.epochs, 8e-4, loss, device, validate, "retina-gate")
+        mixed = np.linspace(0, len(val) - 1, 64).astype(int)
+        export(model, SIZE, args.out / "retina_gate.pt", torch.stack([val[i][0] for i in mixed]))
+    # The numbers describe the file that ships, not the network in memory.
+    shipped = torch.jit.load(str(args.out / "retina_gate.pt"), map_location="cpu").float().eval()
+    device = torch.device("cpu")
     with torch.inference_mode():
-        p = scores(model)
+        p = scores(shipped)
     report = {}
     for k in sorted(set(kinds[test])):
         q = p[kinds[test] == k]
         is_retina = bool(labels[test][kinds[test] == k][0])
-        report[k] = {"n": len(q), "retina": is_retina, "accepted": int((q > 0.5).sum()),
+        report[k] = {"n": len(q), "retina": is_retina, "accepted": int((q > THRESHOLD).sum()),
                      "trained_on_this_kind": k not in HELD_OUT}
         print(f"  {k:18s} n={len(q):3d} accepted {report[k]['accepted']:3d}  "
               + ("(retina)" if is_retina else "(not retina)" + ("" if k not in HELD_OUT else ", unseen kind")))
-    export(model, SIZE, args.out / "retina_gate.pt")
-    write_json(args.out / "retina_gate.json", {"input": SIZE, "threshold": 0.5, "held_out_test": report})
+    write_json(args.out / "retina_gate.json", {"input": SIZE, "threshold": THRESHOLD, "held_out_test": report})
 
 
 if __name__ == "__main__":

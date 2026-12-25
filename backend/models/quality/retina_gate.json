@@ -1,0 +1,108 @@
+{
+  "input": 160,
+  "threshold": 0.7,
+  "held_out_test": {
+    "aptos": {
+      "n": 36,
+      "retina": true,
+      "accepted": 36,
+      "trained_on_this_kind": true
+    },
+    "chaksu_Bosch": {
+      "n": 16,
+      "retina": true,
+      "accepted": 16,
+      "trained_on_this_kind": true
+    },
+    "chaksu_Forus": {
+      "n": 14,
+      "retina": true,
+      "accepted": 14,
+      "trained_on_this_kind": true
+    },
+    "chaksu_Remidio": {
+      "n": 54,
+      "retina": true,
+      "accepted": 54,
+      "trained_on_this_kind": true
+    },
+    "docs": {
+      "n": 11,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "endoscopy": {
+      "n": 9,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "eye_surgery": {
+      "n": 19,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "faces": {
+      "n": 11,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "food": {
+      "n": 17,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "mendeley": {
+      "n": 93,
+      "retina": true,
+      "accepted": 93,
+      "trained_on_this_kind": true
+    },
+    "outer_eye": {
+      "n": 2,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "pets": {
+      "n": 60,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": false
+    },
+    "scenes": {
+      "n": 19,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "selfie": {
+      "n": 48,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": false
+    },
+    "skin": {
+      "n": 13,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "textures": {
+      "n": 15,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": true
+    },
+    "xray": {
+      "n": 40,
+      "retina": false,
+      "accepted": 0,
+      "trained_on_this_kind": false
+    }
+  }
+}

@@ -46,6 +46,7 @@ export function glaucomaView(glaucoma) {
 
 const QUALITY_REASONS = {
   not_retina: 'Bu ko‘z tubi suratiga o‘xshamaydi.',
+  no_colour: 'Surat rangsiz. Rangli surat kerak.',
   too_small: 'Surat o‘lchami juda kichik.',
   too_dark: 'Surat juda qorong‘i.',
   too_bright: 'Surat haddan tashqari yorug‘.',
