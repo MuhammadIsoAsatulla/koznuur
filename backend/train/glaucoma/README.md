@@ -25,6 +25,12 @@ pip install -r backend/requirements.txt -r backend/train/requirements.txt
 python backend/train/glaucoma/prepare_data.py --chaksu-train data/raw/Chaksu_Train.zip --chaksu-test data/raw/Chaksu_Test.zip --papila data/raw/PAPILA.zip --out data/glaucoma
 ```
 
+```bash
+python backend/train/glaucoma/find_same_eyes.py
+```
+
+Chákṣu gives returning patients a new number. This step matches vessels, merges those patients and takes them out of validation and test (split `excluded`). Skipping it puts the same eye on both sides.
+
 Look at `data/glaucoma/contact_sheet.jpg` before going on. Then, in this order:
 
 ```bash
@@ -47,6 +53,6 @@ python backend/train/glaucoma/train_cls.py combine
 python backend/train/glaucoma/evaluate.py --papila
 ```
 
-The last command opens the external test set and writes `backend/models/glaucoma_metrics.json`. Run it once per finished model. Without `--papila` it scores the Chákṣu test set only.
+The last command opens the external test set and writes `backend/models/glaucoma_metrics.json`. Run it once per finished model. In version 0.1.0 the first training run came before `find_same_eyes.py` existed; that step changed no training photo, so only `combine` was run again. Without `--papila` it scores the Chákṣu test set only.
 
 The shared quality gate is trained and measured in `backend/train/quality/`.

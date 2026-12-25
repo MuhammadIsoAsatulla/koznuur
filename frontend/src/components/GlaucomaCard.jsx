@@ -58,6 +58,7 @@ export default function GlaucomaCard({ glaucoma }) {
               <dt className="text-sm text-ink-70">Ekskavatsiya / disk nisbati, vertikal (vCDR)</dt>
               <dd className="num mt-1 text-3xl font-700 leading-none text-ink">{glaucoma.vcdr.toFixed(2)}</dd>
               <dd className="mt-2 max-w-prose text-xs leading-relaxed text-ink-55">
+                Taxminiy o‘lchov: dastur nisbatni shifokor o‘lchovidan kattaroq ko‘rsatishi mumkin.
                 Nisbat o‘zi yetarli emas: sog‘lom ko‘zda ham katta bo‘lishi mumkin.
                 Holat nisbat va disk ko‘rinishi bo‘yicha birga aniqlanadi.
               </dd>

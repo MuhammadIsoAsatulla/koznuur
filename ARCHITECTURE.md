@@ -184,6 +184,10 @@ upload (original resolution)
 - `quality.reasons`: `not_retina`, `no_colour`, `too_small`, `too_dark`, `too_bright`, `blurred`, `cropped`.
 - `glaucoma.reasons`: `image_quality`, `disc_not_found`, `disc_too_small`, `disc_unclear`, `model_unavailable`, `model_error`.
 
+**Quality gate.** OpenCV measures light, sharpness, size and framing. A small network (`backend/models/quality/`) decides whether the picture is a retina at all. If its file is missing, strict colour rules take over and reject more good photos.
+
+**Measured status (glaucoma-0.1.0, PAPILA opened once).** Phase 4 gate passed narrowly: AUC 0.815 (95% CI 0.732 to 0.879) against 0.766 for vCDR alone, so the "suspect" label is shown. Phase 3 gate failed on one point: vCDR error 0.144, limit 0.08, mostly because the model draws larger cups than PAPILA's graders. The page therefore calls the ratio approximate. Sensitivity at the frozen threshold is 0.640: about one glaucoma eye in three is missed. Do not re-tune against PAPILA. The next step is local photos (phase 6).
+
 **Wording.** Triage only. The strongest output is "suspect" (*Glaukoma shubhasi*). `no_signs` always says that it does not rule glaucoma out.
 
 **Numbers.** Glaucoma performance may be quoted only from `backend/models/glaucoma_metrics.json`, which `backend/train/glaucoma/evaluate.py` writes. No accuracy claim for Uzbek patients exists until local photos have been graded (build plan, phase 6).

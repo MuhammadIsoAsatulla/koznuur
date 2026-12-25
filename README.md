@@ -178,6 +178,30 @@ Texnik boʻlmagan mentor uchun, kod oʻqimasdan — toʻrt qadam:
 
 ---
 
+## Glaukoma shubhasi moduli (tadqiqot prototipi)
+
+DR modelidan **alohida** ishlaydi: oʻz modeli, oʻz kartasi, oʻz xulosasi bor. U koʻruv nervi diskini topadi,
+disk va ekskavatsiya chegarasini chizadi, vertikal nisbatni (vCDR) oʻlchaydi va eng koʻpi bilan
+**"Glaukoma shubhasi"** deydi. Bu tashxis emas, "belgilar aniqlanmadi" esa glaukomani istisno qilmaydi.
+
+Tashqi test: **PAPILA** (oʻqitishda ham, chegara tanlashda ham ishlatilmagan), glaukoma va sogʻlom koʻzlar.
+
+| Koʻrsatkich | Qiymat (95% oraliq) | Reja talabi |
+|---|---:|---|
+| AUC | `0.815` (0.732–0.879) | ≥ 0.80, zoʻrgʻa bajarildi |
+| AUC, faqat vCDR | `0.766` (0.667–0.853) | model bundan yaxshi boʻlishi kerak |
+| Sezgirlik | `0.640` (0.505–0.756) | har 3 glaukomali koʻzdan taxminan 1 tasi oʻtkazib yuboriladi |
+| Spetsifiklik | `0.870` (0.827–0.909) | |
+| Disk toʻgʻri topildi | `100%` | ≥ 98%, bajarildi |
+| vCDR oʻrtacha xatosi | `0.144` | ≤ 0.08, **bajarilmadi** |
+
+- vCDR — taxminiy oʻlchov: dastur PAPILA shifokorlariga qaraganda kattaroq nisbat koʻrsatadi.
+- Oʻzbekistonlik bemorlarda **tekshirilmagan**. Yangi kamerada shubha belgisi juda koʻp chiqishi mumkin,
+  shuning uchun mahalliy, oftalmolog baholagan suratlarsiz klinik ishlatib boʻlmaydi.
+- Barcha raqamlar: `backend/models/glaucoma_metrics.json` (uni faqat `evaluate.py` yozadi).
+
+---
+
 ## Cheklovlar va xavfsizlik
 
 - **Triage, tashxis emas.** Har bir natija yoʻnaltirish tavsiyasi bilan tugaydi; yakuniy qarorni
@@ -235,7 +259,7 @@ Soʻng brauzerda `http://127.0.0.1:8000` ni oching. API hujjatlari `http://127.0
 | Yoʻl | Mazmun |
 |---|---|
 | `backend/app/` | FastAPI xizmati, model runner, preprocessing, Grad-CAM |
-| `backend/train/` | APTOS fine-tune pipeline va metrikalar |
+| `backend/train/` | APTOS fine-tune pipeline va metrikalar; `glaucoma/` va `quality/` modullarini oʻqitish |
 | `frontend/` | React · Vite · Tailwind konsoli (oʻzbekcha) |
 | `presentations/` | Pitch deck (HTML) |
 | `docs/img/` | Skrinshotlar va arxitektura diagrammasi |
@@ -249,7 +273,8 @@ Soʻng brauzerda `http://127.0.0.1:8000` ni oching. API hujjatlari `http://127.0
 - **Mahalliy klinik (prospektiv) validatsiya** — 500–1 000 anonim, oftalmolog baholagan rasm.
 - **Pilot** — 1 region / 3–6 sayt, yiliga 30k–60k skrining.
 - **Mavjud milliy skrining tarmogʻiga integratsiya.**
-- **Yangi modullar** — glaukoma, AMD, gipertenziv retinopatiya; Markaziy Osiyoga kengayish.
+- **Glaukoma moduli** — mahalliy suratlarda tekshirish va chegarani sozlash.
+- **Yangi modullar** — AMD, gipertenziv retinopatiya; Markaziy Osiyoga kengayish.
 
 <div align="center">
 <br/>
