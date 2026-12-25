@@ -3,7 +3,8 @@ WORKDIR /ui
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm run build
+# Same-origin API. Set here too, because .env.production is a hidden file that drag-and-drop uploads can lose.
+RUN VITE_API_BASE= npm run build
 
 FROM python:3.12-slim
 WORKDIR /srv/koznur
